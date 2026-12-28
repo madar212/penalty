@@ -37,6 +37,23 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #how{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;text-align:start;font-size:14px;margin:0 0 22px;max-width:300px}
 #how b{color:var(--gold)}
 .hide{display:none!important}
+#ov{overflow-y:auto}
+#nmf{display:flex;gap:8px;width:min(310px,100%);margin:0 0 12px}
+#nm{flex:1;font:18px Cairo,sans-serif;border-radius:12px;border:2px solid var(--gold);background:#0009;color:#fff;padding:6px 10px;min-height:50px;text-align:center}
+#nm::placeholder{color:#fff9}
+#sv{font:19px Lalezar,Cairo,sans-serif;background:var(--green);color:#fff;border:0;border-radius:12px;padding:0 14px;min-height:50px;cursor:pointer;box-shadow:0 4px 0 #003d20}
+#sv:disabled{opacity:.6}
+#lbp{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:20px;background:#000c}
+#lbc{width:min(360px,100%);max-height:100%;overflow-y:auto;background:linear-gradient(#5a0f14,#1a0709);border:2px solid var(--gold);border-radius:18px;padding:16px 16px 18px;text-align:center}
+#lbc h3{font:30px Lalezar,Cairo,sans-serif;margin:0 0 8px;color:var(--gold)}
+#lb{list-style:none;margin:0 0 14px;padding:0;text-align:start}
+#lb li{display:grid;grid-template-columns:2.2em 1fr auto;gap:8px;align-items:center;padding:6px 10px;border-radius:10px;font-weight:700}
+#lb li:nth-child(odd){background:#ffffff12}
+#lb li.me{outline:2px solid var(--gold)}
+#lb .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lb .v{font:22px Lalezar,Cairo,sans-serif;color:var(--gold)}
+#lbs{font-size:14px;opacity:.85;margin:0 0 12px}
+
 </style>
 </head>
 <body>
@@ -58,12 +75,15 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <b>🧤 الحارس</b><span>كل 3 گولات كيطلع المستوى</span>
     <b>🎯 ×2</b><span>سجل فالدائرة الصفرا = جوج نقط</span>
   </div>
+  <form id="nmf" class="hide"><input id="nm" maxlength="12" placeholder="كتب سميتك" autocomplete="nickname" aria-label="السمية"><button id="sv" type="submit">سجّل 🏆</button></form>
   <div class="btns">
     <button id="go" class="b">ابدا</button>
+    <button id="lbB" class="b s hide">🏆 Top 10</button>
     <button id="cp" class="b s hide">نسخ التحدي</button>
     <a class="b hide" id="yt" href="https://www.youtube.com/@Madar_212" target="_blank" rel="noopener">تفرج فمدار 212 ▶</a>
   </div>
 </div>
+<div id="lbp" class="hide"><div id="lbc"><h3>🏆 Top 10 ديال مدار 212</h3><p id="lbs"></p><ol id="lb"></ol><button id="lbX" class="b s" style="width:100%">رجع</button></div></div>
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('c'),x=cv.getContext('2d');
@@ -99,7 +119,7 @@ const LV=[
 const RANK=[[15,'أسطورة 212'],[10,'نجم المنتخب'],[6,'هداف البطولة'],[3,'هداف الحي'],[0,'مبتدئ']];
 const rank=s=>RANK.find(r=>s>=r[0])[1];
 
-let best=0,mute=false;
+let best=0,mute=false,runId=0;
 try{best=+localStorage.getItem('m212-pen')||0;mute=localStorage.getItem('m212-mute')==='1'}catch(e){}
 let st='menu',score=0,lvl=0,shot=null,kp,res=null,resT=0,after=null,bonus=null,wind=0;
 let banner=null,conf=[],shake=0,flash=0,cheer=0,bulge=null,drag=null,hintOn=true,time=0;
@@ -144,7 +164,7 @@ function setupKick(){
 }
 function begin(){
   ac();sfx.whistle();
-  score=0;lvl=0;st='play';hintOn=true;conf=[];setupKick();
+  score=0;lvl=0;st='play';runId++;$('nmf').classList.add('hide');hintOn=true;conf=[];setupKick();
   $('ov').classList.add('hide');hud();
 }
 function hud(){$('sc').textContent=score;$('lv').textContent='المستوى '+(lvl+1)+' · '+LV[lvl].n;$('bs').textContent='أحسن: '+best}
@@ -253,10 +273,50 @@ function over(){
   $('msg').textContent=score===0?'الحارس ربح هاد المرة. عاود!':'أحسن رقم ديالك: '+best+' · كليكي «نسخ التحدي» ولصقو فتعليقات مدار 212 👇';
   $('go').textContent='عاود';
   for(const i of['t2','msg','cp','yt'])$(i).classList.remove('hide');
+  LB.onOver();
   $('how').classList.add('hide');$('ball').classList.add('hide');
   $('cp').textContent='نسخ التحدي';
   $('ov').classList.remove('hide');
 }
+
+/* ---------- Top 10 (Supabase) ---------- */
+const LB=(()=>{
+  const URL_='https://fmhtchimligrurbvbxjb.supabase.co',KEY='sb_publishable_-PVPFfZyC4WpKxIZSxgIgw_dBrDXxgw';           // <- Supabase project URL + anon public key
+  const on=!!(URL_&&KEY),hd={apikey:KEY,'Content-Type':'application/json'};
+  const BAD=['زب','نيك','قحب','كحب','شرموط','زامل','طبون','لحس','حمار','كلب','zeb','nik','9a7b','kahba','qahba','zamel','tabon','fuck','sex','porn','http','www','.com'];
+  const clean=v=>v.replace(/\s+/g,' ').trim();
+  const ok=v=>/^[A-Za-z0-9_ \u0600-\u06FF]{2,12}$/.test(v)&&!BAD.some(w=>v.toLowerCase().replace(/\s/g,'').includes(w));
+  let saved=-1,me='';try{me=localStorage.getItem('m212-name')||''}catch(e){}
+  const esc=t=>t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  async function top(){
+    const r=await fetch(URL_+'/rest/v1/scores?select=name,score&order=score.desc,updated_at.asc&limit=10',{headers:hd});
+    if(!r.ok)throw 0;return r.json();
+  }
+  async function show(){
+    $('lbp').classList.remove('hide');$('lbs').textContent='كيتحمّل…';$('lb').innerHTML='';
+    try{
+      const rows=await top();
+      $('lbs').textContent=rows.length?'واش تقدر تدخل للائحة؟':'مازال حتى واحد. كون أنت الأول!';
+      $('lb').innerHTML=rows.map((r,i)=>'<li'+(r.name===me?' class="me"':'')+'><span>'+(['🥇','🥈','🥉'][i]||(i+1))+'</span><span class="n">'+esc(r.name)+'</span><span class="v">'+r.score+'</span></li>').join('');
+    }catch(e){$('lbs').textContent='ما قدرناش نجيبو اللائحة. عاود من بعد.'}
+  }
+  if(on){
+    $('lbB').classList.remove('hide');$('nm').value=me;
+    $('lbB').addEventListener('click',show);
+    $('lbX').addEventListener('click',()=>$('lbp').classList.add('hide'));
+    $('nmf').addEventListener('submit',async e=>{
+      e.preventDefault();const v=clean($('nm').value);
+      if(!ok(v)){$('sv').textContent='سمية أخرى';setTimeout(()=>$('sv').textContent='سجّل 🏆',1500);return}
+      me=v;try{localStorage.setItem('m212-name',v)}catch(e){}
+      $('sv').disabled=true;$('sv').textContent='…';
+      try{
+        const r=await fetch(URL_+'/rest/v1/rpc/submit_score',{method:'POST',headers:hd,body:JSON.stringify({p_name:v,p_score:score})});
+        if(!r.ok)throw 0;saved=runId;$('nmf').classList.add('hide');show();
+      }catch(e){$('sv').textContent='عاود';$('sv').disabled=false}
+    });
+  }
+  return{onOver(){if(on&&score>0&&saved!==runId){$('nmf').classList.remove('hide');$('sv').disabled=false;$('sv').textContent='سجّل 🏆'}else $('nmf').classList.add('hide')}};
+})();
 $('go').addEventListener('click',begin);
 $('cp').addEventListener('click',async()=>{
   const t='سجلت '+score+' گول فتحدي ضربات الجزاء ديال مدار 212 ⚽ لقبي: '+rank(score)+'. واش تقدر تفوتني؟ 🎮 madar212.github.io/penalty';
